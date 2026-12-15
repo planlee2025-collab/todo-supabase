@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 일상 Todo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; background: #f7f8fc; color: #222; }
+
+  /* ── 레이아웃 ── */
+  .container { max-width: 900px; margin: 0 auto; padding: 28px 16px 100px; }
+  h1 { text-align: center; font-size: 1.5rem; font-weight: 700; margin-bottom: 20px; color: #1a1a2e; }
+
+  /* ── 주간 네비게이션 ── */
+  .week-nav { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 20px; }
+  .week-nav button { background: #fff; border: 1px solid #ddd; border-radius: 8px;
+    width: 36px; height: 36px; font-size: 1.2rem; cursor: pointer; color: #555; }
+  .week-nav button:hover { background: #eef2ff; border-color: #a5b4fc; }
+  .week-range { font-size: 1rem; font-weight: 600; color: #333; min-width: 220px; text-align: center; }
+
+  /* ── 그리드 테이블 ── */
+  .table-wrap { overflow-x: auto; border-radius: 12px; box-shadow: 0 2px 10px rgba(0,0,0,.08); background: #fff; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+
+  /* 헤더 행 */
+  thead th { position: sticky; top: 0; z-index: 2; background: #fff;
+    border-bottom: 2px solid #e5e7eb; padding: 10px 8px; text-align: center;
+    font-size: 0.82rem; color: #666; white-space: nowrap; }
+  thead th.item-th { text-align: left; padding-left: 16px; min-width: 200px;
+    position: sticky; top: 0; left: 0; z-index: 3; }
+  thead th.day-th { width: 76px; }
+  thead th.today-th { background: #eef2ff; color: #4f46e5; font-weight: 700; border-radius: 6px 6px 0 0; }
+  .day-num { font-size: 1.1rem; font-weight: 700; display: block; }
+
+  /* 카테고리 구분 행 */
+  .cat-row td { background: #f1f5f9; color: #64748b; font-size: 0.78rem;
+    font-weight: 700; padding: 5px 16px; letter-spacing: .05em; border-top: 1px solid #e2e8f0; }
+
+  /* 항목 행 */
+  tbody tr:hover td { background: #fafbff; }
+  tbody tr:hover td.today-cell { background: #e8ecff; }
+
+  /* 항목 열 (왼쪽 고정) */
+  td.item-td { position: sticky; left: 0; background: #fff; z-index: 1;
+    padding: 10px 12px 10px 16px; border-right: 1px solid #e5e7eb; }
+  tr:hover td.item-td { background: #fafbff; }
+  .item-inner { display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .dot.높음 { background: #ef4444; }
+  .dot.중간 { background: #f59e0b; }
+  .dot.낮음 { background: #22c55e; }
+  .item-title { flex: 1; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+  .cat-badge { font-size: 0.72rem; padding: 2px 7px; border-radius: 10px;
+    background: #eef2ff; color: #6366f1; white-space: nowrap; }
+  .del-btn { background: none; border: none; color: #d1d5db; cursor: pointer; font-size: 0.95rem; flex-shrink: 0; padding: 2px; }
+  .del-btn:hover { color: #ef4444; }
+
+  /* 완료 셀 */
+  td.cell { text-align: center; padding: 0; border: 1px solid #f0f0f0; cursor: pointer;
+    font-size: 1rem; height: 48px; transition: background .12s; vertical-align: middle; }
+  td.cell:hover { background: #f0f4ff; }
+  td.cell.today-cell { background: #eef2ff; }
+  td.cell.today-cell:hover { background: #e0e7ff; }
+  td.cell.done { background: #dcfce7; color: #16a34a; font-weight: 700; }
+  td.cell.done:hover { background: #bbf7d0; }
+  td.cell.done.today-cell { background: #bbf7d0; }
+
+  /* ── 추가 폼 (하단 고정) ── */
+  .add-bar { position: fixed; bottom: 0; left: 0; right: 0; background: #fff;
+    border-top: 1px solid #e5e7eb; padding: 12px 20px;
+    box-shadow: 0 -4px 16px rgba(0,0,0,.07); display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .add-bar input[type=text] { flex: 1; min-width: 180px; max-width: 320px;
+    padding: 9px 14px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; }
+  .add-bar select { padding: 9px 10px; border: 1px solid #d1d5db; border-radius: 8px;
+    font-size: 0.88rem; background: #fff; color: #333; }
+  .add-bar button { padding: 9px 20px; background: #4f46e5; color: #fff;
+    border: none; border-radius: 8px; font-size: 0.95rem; cursor: pointer; white-space: nowrap; }
+  .add-bar button:hover { background: #4338ca; }
+
+  .empty-row td { text-align: center; color: #aaa; padding: 32px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 내 일상 Todo</h1>
+
+  <div class="week-nav">
+    <button onclick="shiftWeek(-1)">‹</button>
+    <span class="week-range" id="weekRange"></span>
+    <button onclick="shiftWeek(1)">›</button>
+  </div>
+
+  <div class="table-wrap">
+    <table id="gridTable">
+      <thead id="gridHead"></thead>
+      <tbody id="gridBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 하단 추가 폼 -->
+<div class="add-bar">
+  <input type="text" id="newTitle" placeholder="할 일을 입력하세요" />
+  <select id="newPriority">
+    {% for p in priorities %}
+    <option value="{{ p }}">{{ p }}</option>
+    {% endfor %}
+  </select>
+  <select id="newCategory">
+    {% for c in categories %}
+    <option value="{{ c }}">{{ c }}</option>
+    {% endfor %}
+  </select>
+  <button onclick="addTodo()">+ 추가</button>
+</div>
+
+<script>
+const DAYS_KO = ['월','화','수','목','금','토','일'];
+const today = formatDate(new Date());
+let weekStart = getMonday(new Date());
+let todosData = [];
+
+/* ── 날짜 유틸 ── */
+function getMonday(d) {
+  const r = new Date(d); r.setHours(0,0,0,0);
+  const day = r.getDay();
+  r.setDate(r.getDate() + (day === 0 ? -6 : 1 - day));
+  return r;
+}
+function formatDate(d) {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function addDays(d, n) { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function getWeekDates() { return Array.from({length:7}, (_,i) => formatDate(addDays(weekStart,i))); }
+
+/* ── 주간 네비게이션 ── */
+function shiftWeek(dir) {
+  weekStart = addDays(weekStart, dir * 7);
+  loadWeek();
+}
+function updateWeekRange(dates) {
+  const s = new Date(dates[0]+'T00:00:00');
+  const e = new Date(dates[6]+'T00:00:00');
+  document.getElementById('weekRange').textContent =
+    `${s.getFullYear()}년 ${s.getMonth()+1}월 ${s.getDate()}일 ~ ${e.getMonth()+1}월 ${e.getDate()}일`;
+}
+
+/* ── 데이터 로드 ── */
+async function loadWeek() {
+  const ws = formatDate(weekStart);
+  const res = await fetch(`/api/week?week_start=${ws}`);
+  todosData = await res.json();
+  renderGrid(getWeekDates());
+}
+
+/* ── 그리드 렌더링 ── */
+function renderGrid(dates) {
+  updateWeekRange(dates);
+
+  // 헤더
+  const head = document.getElementById('gridHead');
+  head.innerHTML = `<tr>
+    <th class="item-th">할 일</th>
+    ${dates.map((dt, i) => {
+      const d = new Date(dt+'T00:00:00');
+      const isToday = dt === today;
+      return `<th class="day-th${isToday ? ' today-th' : ''}">
+        ${DAYS_KO[i]}<span class="day-num">${d.getDate()}</span>
+      </th>`;
+    }).join('')}
+  </tr>`;
+
+  // 바디
+  const body = document.getElementById('gridBody');
+  if (todosData.length === 0) {
+    body.innerHTML = `<tr class="empty-row"><td colspan="8">등록된 할 일이 없어요. 아래에서 추가해 보세요!</td></tr>`;
+    return;
+  }
+
+  // 카테고리별로 묶기
+  const groups = {};
+  todosData.forEach(t => {
+    if (!groups[t.category]) groups[t.category] = [];
+    groups[t.category].push(t);
+  });
+
+  let html = '';
+  Object.entries(groups).forEach(([cat, items]) => {
+    html += `<tr class="cat-row"><td colspan="8">${cat}</td></tr>`;
+    items.forEach(t => {
+      const cells = dates.map(dt => {
+        const done = t.completions[dt];
+        const isToday = dt === today;
+        return `<td class="cell${done ? ' done' : ''}${isToday ? ' today-cell' : ''}"
+                    onclick="toggleCell(${t.id}, '${dt}', this)">${done ? '✓' : '·'}</td>`;
+      }).join('');
+      html += `<tr>
+        <td class="item-td">
+          <div class="item-inner">
+            <span class="dot ${t.priority}"></span>
+            <span class="item-title" title="${esc(t.title)}">${esc(t.title)}</span>
+            <button class="del-btn" onclick="deleteTodo(${t.id})" title="삭제">✕</button>
+          </div>
+        </td>
+        ${cells}
+      </tr>`;
+    });
+  });
+  body.innerHTML = html;
+}
+
+/* ── 셀 토글 ── */
+async function toggleCell(todoId, dt, cell) {
+  const res = await fetch('/api/toggle', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({todo_id: todoId, date: dt})
+  });
+  const data = await res.json();
+  const done = data.done === 1;
+  const isToday = dt === today;
+  cell.className = `cell${done ? ' done' : ''}${isToday ? ' today-cell' : ''}`;
+  cell.textContent = done ? '✓' : '·';
+
+  // todosData 로컬 업데이트
+  const t = todosData.find(x => x.id === todoId);
+  if (t) t.completions[dt] = done ? 1 : 0;
+}
+
+/* ── 추가 ── */
+async function addTodo() {
+  const title = document.getElementById('newTitle').value.trim();
+  if (!title) { alert('할 일을 입력하세요'); return; }
+  await fetch('/api/todos', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({
+      title,
+      priority: document.getElementById('newPriority').value,
+      category: document.getElementById('newCategory').value
+    })
+  });
+  document.getElementById('newTitle').value = '';
+  loadWeek();
+}
+
+/* ── 삭제 ── */
+async function deleteTodo(id) {
+  if (!confirm('이 항목을 삭제하면 모든 날짜의 기록도 함께 삭제됩니다. 계속할까요?')) return;
+  await fetch(`/api/todos/${id}`, {method:'DELETE'});
+  loadWeek();
+}
+
+/* ── 유틸 ── */
+function esc(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('newTitle').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addTodo();
+});
+
+loadWeek();
+</script>
+</body>
+</html>
